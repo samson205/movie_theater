@@ -65,7 +65,6 @@
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}" Padding="8">
             <DataGrid ItemsSource="{Binding FilteredMovies}" SelectedItem="{Binding SelectedMovie}">
-                
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Фильм" Width="1.5*" Binding="{Binding Title}"/>
                     <DataGridTextColumn Header="Жанр" Width="*" Binding="{Binding Genre.Name}"/>
@@ -103,7 +102,6 @@
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}">
             <DataGrid ItemsSource="{Binding Halls}" SelectedItem="{Binding SelectedHall}">
-                
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Зал" Width="*" Binding="{Binding Name}"/>
                     <DataGridTextColumn Header="Мест" Width="75" Binding="{Binding Capacity}"/>
@@ -120,7 +118,6 @@
         <DockPanel Margin="10,26,10,6">
             <StackPanel DockPanel.Dock="Top">
             <DockPanel Margin="0,0,0,12">
-                
                 <TextBlock Text="Отчёты" Style="{StaticResource Title}"/>
             </DockPanel>
             <UniformGrid Columns="2">
@@ -146,7 +143,6 @@
             </StackPanel>
             <Border Style="{StaticResource Card}" Padding="12">
             <DataGrid ItemsSource="{Binding Summary.Multiple}" >
-                
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Фильм" Width="*" Binding="{Binding Title}"/>
                     <DataGridTextColumn Header="Залы" Width="*" Binding="{Binding Halls}"/>
