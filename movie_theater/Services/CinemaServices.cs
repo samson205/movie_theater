@@ -4,20 +4,24 @@ using movie_theater.Models;
 
 namespace movie_theater.Services;
 
+// Управляет каталогом фильмов и справочником жанров.
 public class MovieService(Func<CinemaDbContext> open)
 {
+    // Загружаем фильмы вместе с жанрами для отображения и фильтрации в каталоге.
     public List<Movie> All()
     {
         using var db = open();
         return db.Movies.Include(m => m.Genre).AsEnumerable().OrderBy(m => m.Title).ToList();
     }
 
+    // Возвращаем названия жанров в алфавитном порядке.
     public List<string> Genres()
     {
         using var db = open();
         return db.Genres.Select(g => g.Name).AsEnumerable().Order().ToList();
     }
 
+    // Сохраняем фильм и при необходимости добавляем новый жанр в той же транзакции.
     public void Save(int id, string title, string genre, int minutes, int age, double rating, string description)
     {
         using var db = open();
@@ -28,6 +32,7 @@ public class MovieService(Func<CinemaDbContext> open)
         else
         {
             var movie = db.Movies.Single(m => m.Id == id);
+            // Изменение длительности может привести к пересечению уже назначенных сеансов.
             if (movie.Minutes != minutes && db.Screenings.Any(s => s.MovieId == id))
                 throw new InvalidOperationException("Нельзя менять длительность фильма с сеансами.");
             movie.Update(title, category, minutes, age, rating, description);
@@ -36,6 +41,7 @@ public class MovieService(Func<CinemaDbContext> open)
         tx.Commit();
     }
 
+    // Удалять можно только фильмы, у которых нет ни одного сеанса.
     public void Delete(int id)
     {
         using var db = open();
@@ -46,14 +52,17 @@ public class MovieService(Func<CinemaDbContext> open)
     }
 }
 
+// Управляет залами и конфигурацией зрительских мест.
 public class HallService(Func<CinemaDbContext> open)
 {
+    // Загружаем места вместе с залами для расчёта вместимости и построения схемы.
     public List<Hall> All()
     {
         using var db = open();
         return db.Halls.Include(h => h.Seats).OrderBy(h => h.Name).ToList();
     }
 
+    // Проверяем, что изменение или удаление зала не затронет существующие сеансы.
     private static Hall Editable(CinemaDbContext db, int id)
     {
         if (db.Screenings.Any(s => s.HallId == id))
@@ -61,6 +70,7 @@ public class HallService(Func<CinemaDbContext> open)
         return db.Halls.Include(h => h.Seats).Single(h => h.Id == id);
     }
 
+    // Проверяем уникальность названия и сохраняем зал вместе с новой схемой мест.
     public void Save(int id, string name, int rows, int width, HashSet<int> vip)
     {
         using var db = open();
@@ -74,6 +84,7 @@ public class HallService(Func<CinemaDbContext> open)
         tx.Commit();
     }
 
+    // Удаляем зал после проверки расписания. Связанные места удалит SQLite.
     public void Delete(int id)
     {
         using var db = open();
@@ -82,12 +93,15 @@ public class HallService(Func<CinemaDbContext> open)
     }
 }
 
+// Формирует расписание и проверяет занятость залов.
 public class ScreeningService(Func<CinemaDbContext> open)
 {
+    // Загружаем коллекции отдельными запросами, чтобы не перемножать строки мест, билетов и блокировок.
     internal static IQueryable<Screening> Details(CinemaDbContext db) =>
         db.Screenings.Include(s => s.Movie).Include(s => s.Hall).ThenInclude(h => h.Seats)
             .Include(s => s.Tickets).Include(s => s.Blocks).AsSplitQuery();
 
+    // Отбираем сеансы по времени начала в пределах выбранного дня.
     public List<Screening> Day(DateTime date)
     {
         using var db = open();
@@ -96,6 +110,7 @@ public class ScreeningService(Func<CinemaDbContext> open)
             .OrderBy(s => s.Start).ToList();
     }
 
+    // Показываем до десяти ближайших сеансов выбранного фильма в порядке начала.
     public List<Screening> Upcoming(int movieId)
     {
         using var db = open();
@@ -104,12 +119,14 @@ public class ScreeningService(Func<CinemaDbContext> open)
             .OrderBy(s => s.Start).Take(10).ToList();
     }
 
+    // Загружаем сеанс со всеми данными, необходимыми для схемы зала в кассе.
     public Screening Get(int id)
     {
         using var db = open();
         return Details(db).Single(s => s.Id == id);
     }
 
+    // Создаём или переносим сеанс после проверки расписания в том же зале.
     public void Save(int id, int movieId, int hallId, DateTime start, decimal price)
     {
         using var db = open();
@@ -117,6 +134,8 @@ public class ScreeningService(Func<CinemaDbContext> open)
         var movie = db.Movies.Single(m => m.Id == movieId);
         var hall = db.Halls.Single(h => h.Id == hallId);
         var end = start.AddMinutes(movie.Minutes);
+        // В SQLite выбираем другие показы в зале, начавшиеся до конца нового сеанса.
+        // В памяти проверяем, заканчиваются ли они позже его начала. Совпадение границ допустимо.
         if (db.Screenings.Include(s => s.Movie)
             .Where(s => s.HallId == hallId && s.Id != id && s.Start < end)
             .AsEnumerable().Any(s => s.End > start))

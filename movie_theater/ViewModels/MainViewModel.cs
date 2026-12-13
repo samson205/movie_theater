@@ -8,6 +8,7 @@ using System.Windows.Controls;
 
 namespace movie_theater.ViewModels;
 
+// Хранит состояние вкладок главного окна и связывает действия пользователя с сервисами.
 public class MainViewModel : ViewModelBase
 {
     private readonly MovieService movies;
@@ -25,6 +26,7 @@ public class MainViewModel : ViewModelBase
     public DateTime To { get; set; } = DateTime.Today;
     public Screening? SelectedShow { get; set; }
     public Screening? NextShow { get; set; }
+    // Один тип для фильтров фильма и зала. Значение null означает выбор всех вариантов.
     public record FilterOption<T>(string Name, T? Value);
     public List<FilterOption<Movie>> MovieOptions => [new("Все фильмы", null), .. Movies.Select(m => new FilterOption<Movie>(m.Title, m))];
     public List<FilterOption<Hall>> HallOptions => [new("Все залы", null), .. Halls.Select(h => new FilterOption<Hall>(h.Name, h))];
@@ -52,6 +54,7 @@ public class MainViewModel : ViewModelBase
         get => hallFilter;
         set { hallFilter = value; Notify(nameof(Shows)); }
     }
+    // Фильтруем загруженное расписание дня без повторного обращения к базе.
     public IEnumerable<Screening> Shows => day.Where(s => (movieFilter == null || s.MovieId == movieFilter.Id)
         && (hallFilter == null || s.HallId == hallFilter.Id));
     public string Search
@@ -64,8 +67,10 @@ public class MainViewModel : ViewModelBase
         get => genre;
         set { genre = value; Notify(nameof(FilteredMovies)); }
     }
+    // Отбираем фильмы по жанру и части названия без учёта регистра.
     public IEnumerable<Movie> FilteredMovies => Movies.Where(m =>
         (genre == null || m.Genre.Name == genre) && m.Title.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase));
+    // При смене фильма обновляем список его ближайших сеансов.
     public Movie? SelectedMovie
     {
         get => movie;
@@ -100,6 +105,7 @@ public class MainViewModel : ViewModelBase
     public RelayCommand OpenNext { get; }
     public RelayCommand Calculate { get; }
 
+    // Получаем сервисы через конструктор и задаём условия доступности команд.
     public MainViewModel(MovieService movies, HallService halls, ScreeningService screenings,
         ITicketService tickets, IReportService reports)
     {
@@ -133,12 +139,14 @@ public class MainViewModel : ViewModelBase
         Refresh();
     }
 
+    // Загружаем расписание выбранного дня и обновляем таблицу с учётом фильтров.
     private void LoadDay()
     {
         day = screenings.Day(date);
         Notify(nameof(Shows));
     }
 
+    // Проверяем границы периода перед пересчётом показателей.
     private void UpdateReport()
     {
         if (From.Date > To.Date)
@@ -150,6 +158,7 @@ public class MainViewModel : ViewModelBase
         Notify(nameof(Summary));
     }
 
+    // После сохранения или удаления перечитываем справочники и сбрасываем выбор устаревших объектов.
     private void Refresh()
     {
         Movies = movies.All();
@@ -164,6 +173,7 @@ public class MainViewModel : ViewModelBase
         Notify("");
     }
 
+    // После закрытия кассы обновляем доступность мест и статистику продаж.
     private void Open(Screening show)
     {
         new CashWindow { Owner = Application.Current.MainWindow,
@@ -173,6 +183,7 @@ public class MainViewModel : ViewModelBase
         UpdateReport();
     }
 
+    // Запрашиваем подтверждение перед удалением фильма или зала.
     private void Delete(string name, Action action)
     {
         if (!Notice.Confirm($"Удалить «{name}»?", "Подтверждение", "Удалить")) return;
@@ -180,9 +191,11 @@ public class MainViewModel : ViewModelBase
         Refresh();
     }
 
+    // При вводе цены и рейтинга допускаем и точку, и запятую.
     private static decimal Number(TextBox field) =>
         decimal.Parse(field.Text.Trim().Replace(',', '.'), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture);
 
+    // Одна форма обслуживает создание и редактирование фильма. Новый жанр можно ввести вручную.
     private void MovieForm(Movie? item)
     {
         var form = new Editor(item == null ? "Новый фильм" : "Изменить фильм");
@@ -201,6 +214,7 @@ public class MainViewModel : ViewModelBase
             int.Parse(duration.Text), (int)age.SelectedItem, (double)Number(rating), description.Text))) Refresh();
     }
 
+    // Восстанавливаем размеры зала по местам, а номера VIP-рядов собираем без повторов.
     private void HallForm(Hall? item)
     {
         var form = new Editor(item == null ? "Новый зал" : "Изменить зал");
@@ -213,6 +227,7 @@ public class MainViewModel : ViewModelBase
             vip.Text.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet()))) Refresh();
     }
 
+    // Для нового сеанса подставляем дату и выбранные фильтры расписания.
     private void ShowForm(Screening? item)
     {
         if (Movies.Count == 0 || Halls.Count == 0)

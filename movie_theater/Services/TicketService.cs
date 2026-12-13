@@ -4,15 +4,19 @@ using movie_theater.Models;
 
 namespace movie_theater.Services;
 
+// Доступные кассиру операции с местом на сеансе.
 public enum SeatAction { Sell, Return, Block, Unblock }
 
+// Общий контракт для продажи, возврата и изменения доступности места.
 public interface ITicketService
 {
     void Apply(Screening shown, Seat seat, SeatAction action);
 }
 
+// Проверяет состояние места и сохраняет результат кассовой операции.
 public class TicketService(Func<CinemaDbContext> open) : ITicketService
 {
+    // Повторно читаем сеанс внутри транзакции, поскольку после открытия кассы данные могли измениться.
     public void Apply(Screening shown, Seat seat, SeatAction action)
     {
         using var db = open();
@@ -32,6 +36,7 @@ public class TicketService(Func<CinemaDbContext> open) : ITicketService
             case SeatAction.Sell when ticket == null && block == null:
                 db.Add(new Ticket(screening, actual));
                 break;
+            // Принимаем возврат только того билета, который кассир видел при выборе места.
             case SeatAction.Return when ticket != null && shown.Tickets.Any(t => t.Id == ticket.Id):
                 ticket.Return();
                 break;

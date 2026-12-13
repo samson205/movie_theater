@@ -1,5 +1,6 @@
 namespace movie_theater.Models;
 
+// Жанр из общего справочника фильмов.
 public class Genre
 {
     public int Id { get; private set; }
@@ -8,6 +9,7 @@ public class Genre
         ? throw new ArgumentException("Введите жанр.") : name.Trim();
 }
 
+// Фильм задаёт длительность всех своих показов.
 public class Movie
 {
     public int Id { get; private set; }
@@ -19,10 +21,12 @@ public class Movie
     public int Age { get; private set; }
     public double Rating { get; private set; }
 
+    // Закрытый конструктор позволяет EF Core восстановить объект из базы.
     private Movie() { }
     public Movie(string title, Genre genre, int minutes, int age, double rating, string description)
         => Update(title, genre, minutes, age, rating, description);
 
+    // Проверяем все параметры фильма до изменения его свойств.
     public void Update(string title, Genre genre, int minutes, int age, double rating, string description)
     {
         if (string.IsNullOrWhiteSpace(title) || minutes <= 0 || !double.IsFinite(rating)
@@ -37,6 +41,7 @@ public class Movie
     }
 }
 
+// Зал создаёт свои места и предоставляет доступ к коллекции только для чтения.
 public class Hall
 {
     public int Id { get; private set; }
@@ -50,6 +55,7 @@ public class Hall
     public Hall(string name, int rows, int width, HashSet<int> vip)
         => Configure(name, rows, width, vip);
 
+    // Перестраиваем схему зала. Множество vip содержит номера VIP-рядов.
     public void Configure(string name, int rows, int width, HashSet<int> vip)
     {
         if (string.IsNullOrWhiteSpace(name) || rows is < 1 or > 50 || width is < 1 or > 50
@@ -63,20 +69,24 @@ public class Hall
     }
 }
 
+// Общий базовый класс мест. В одной коллекции зала могут храниться места разных типов.
 public abstract class Seat(int row, int number)
 {
     public int Id { get; private set; }
     public int HallId { get; private set; }
     public int Row { get; private set; } = row;
     public int Number { get; private set; } = number;
+    // Каждый тип места определяет, как рассчитать цену по тарифу сеанса.
     public abstract decimal CalculatePrice(decimal basePrice);
 }
 
+// Обычное место оплачивается по базовому тарифу.
 public sealed class StandardSeat(int row, int number) : Seat(row, number)
 {
     public override decimal CalculatePrice(decimal basePrice) => basePrice;
 }
 
+// Для VIP-места применяем наценку 50 % и округляем половину копейки вверх.
 public sealed class VipSeat(int row, int number) : Seat(row, number)
 {
     private const decimal Multiplier = 1.5m;
@@ -84,6 +94,7 @@ public sealed class VipSeat(int row, int number) : Seat(row, number)
         => Math.Round(basePrice * Multiplier, 2, MidpointRounding.AwayFromZero);
 }
 
+// Сеанс связывает фильм с залом, временем начала и базовой ценой.
 public class Screening
 {
     public int Id { get; private set; }
@@ -95,6 +106,7 @@ public class Screening
     public decimal Price { get; private set; }
     public List<Ticket> Tickets { get; } = [];
     public List<SeatBlock> Blocks { get; } = [];
+    // Свободны места без действующего билета и без блокировки на этот сеанс.
     public int Free => Hall.Capacity - Tickets.Count(t => t.ReturnedAt == null) - Blocks.Count;
     public string Availability => $"{Free} из {Hall.Capacity}";
     public DateTime End => Start.AddMinutes(Movie.Minutes);
@@ -103,6 +115,7 @@ public class Screening
     public Screening(Movie movie, Hall hall, DateTime start, decimal price)
         => Schedule(movie, hall, start, price);
 
+    // Проверяем время, цену и допустимость переноса сеанса с билетами или блокировками.
     public void Schedule(Movie movie, Hall hall, DateTime start, decimal price)
     {
         if (price <= 0 || price > 1000000 || decimal.Round(price, 2) != price || start <= DateTime.Now)
@@ -119,6 +132,7 @@ public class Screening
     }
 }
 
+// Билет хранит сведения о продаже даже после возврата.
 public class Ticket
 {
     public int Id { get; private set; }
@@ -132,9 +146,11 @@ public class Ticket
     {
         ScreeningId = screening.Id;
         SeatId = seat.Id;
+        // Тип места определяет реализацию CalculatePrice. Фиксируем сумму на момент продажи.
         Price = seat.CalculatePrice(screening.Price);
         SoldAt = DateTime.Now;
     }
+    // Отмечаем время возврата, чтобы место снова можно было продать.
     public void Return()
     {
         if (ReturnedAt != null) throw new InvalidOperationException("Билет уже возвращён.");
@@ -142,6 +158,7 @@ public class Ticket
     }
 }
 
+// Блокировка действует только на одно место в рамках конкретного сеанса.
 public class SeatBlock(int screeningId, int seatId)
 {
     public int ScreeningId { get; private set; } = screeningId;

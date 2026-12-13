@@ -5,14 +5,17 @@ using System.Windows;
 
 namespace movie_theater.ViewModels;
 
+// Один ряд на схеме зала с подписью и упорядоченными местами.
 public record SeatRow(string Label, List<SeatItem> Items)
 {
+    // Группируем места по рядам и отмечаем первое кресло после центрального прохода.
     public static List<SeatRow> Build(Hall? hall, Screening? show, Action<SeatItem>? select = null)
         => hall == null ? [] : hall.Seats.GroupBy(s => s.Row).OrderBy(g => g.Key)
             .Select(g => new SeatRow($"{g.Key}" + (g.First() is VipSeat ? " VIP" : ""),
                 g.OrderBy(s => s.Number).Select(s => new SeatItem(s, show, select, s.Number == g.Count() / 2 + 1 && g.Count() > 1)).ToList())).ToList();
 }
 
+// Представляет место на схеме с учётом билета и блокировки на выбранном сеансе.
 public class SeatItem : ViewModelBase
 {
     public bool AfterAisle { get; }
@@ -34,6 +37,7 @@ public class SeatItem : ViewModelBase
         set { selected = value; Notify(); }
     }
 
+    // В режиме просмотра зала обработчик выбора отсутствует, поэтому кресла неактивны.
     public SeatItem(Seat seat, Screening? show, Action<SeatItem>? select, bool afterAisle)
     {
         AfterAisle = afterAisle;
@@ -45,6 +49,7 @@ public class SeatItem : ViewModelBase
     }
 }
 
+// Управляет выбором места и доступными операциями кассы.
 public class CashViewModel : ViewModelBase
 {
     private readonly ScreeningService screenings;
@@ -54,6 +59,7 @@ public class CashViewModel : ViewModelBase
     public List<SeatRow> Rows { get; private set; } = [];
     public SeatItem? Current { get; private set; }
     public string Info => $"{Show.Start:dd.MM.yyyy HH:mm}   ·   {Show.Hall.Name}   ·   {Show.Movie.Minutes} мин   ·   {Show.Movie.Age}+   ·   Свободно {Show.Availability}";
+    // Для проданного места показываем сумму билета, для свободного рассчитываем текущую цену.
     public string Price => Current == null || Current.Blocked ? "" :
         $"{Current.Ticket?.Price ?? Current.Seat.CalculatePrice(Show.Price):N2} ₽";
     public string SaleText => Current?.Ticket == null ? "Продать билет" : "Вернуть билет";
@@ -63,6 +69,7 @@ public class CashViewModel : ViewModelBase
     public RelayCommand Sale { get; }
     public RelayCommand Block { get; }
 
+    // Выбираем действие по состоянию места. После начала сеанса доступен только просмотр.
     public CashViewModel(int id, ScreeningService screenings, ITicketService tickets)
     {
         this.id = id;
@@ -75,6 +82,7 @@ public class CashViewModel : ViewModelBase
             () => Current is { Ticket: null } && Show.Start > DateTime.Now);
     }
 
+    // Переносим выделение и обновляем цену, подписи и доступность кнопок.
     private void Select(SeatItem item)
     {
         if (Current != null) Current.Selected = false;
@@ -88,6 +96,7 @@ public class CashViewModel : ViewModelBase
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
+    // После загрузки новой схемы находим ранее выбранное место по его идентификатору.
     private void Reload()
     {
         var selectedId = Current?.Seat.Id;
@@ -99,6 +108,7 @@ public class CashViewModel : ViewModelBase
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
+    // После попытки операции перечитываем схему даже при ошибке, чтобы показать актуальное состояние места.
     private void Apply(SeatAction action)
     {
         var title = action is SeatAction.Sell or SeatAction.Return ? SaleText : BlockText;

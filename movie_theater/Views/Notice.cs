@@ -3,13 +3,16 @@ using System.Windows.Controls;
 
 namespace movie_theater.Views;
 
+// Показывает сообщения и запрашивает подтверждение действий в едином стиле приложения.
 public static class Notice
 {
     public static void Show(string message, string title) => Display(message, title, null);
 
+    // Возвращаем true только при явном подтверждении действия.
     public static bool Confirm(string message, string title, string action)
         => Display(message, title, action);
 
+    // Если действие не задано, в диалоге достаточно одной кнопки закрытия.
     private static bool Display(string message, string title, string? action)
     {
         var app = Application.Current;
