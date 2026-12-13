@@ -48,7 +48,7 @@ public class Editor : Window
             try { apply(); DialogResult = true; }
             catch (Exception ex)
             {
-                MessageBox.Show(this, ex is FormatException or OverflowException
+                Notice.Show(ex is FormatException or OverflowException
                     ? "Проверьте числовые поля и формат времени ЧЧ:ММ." : ex.GetBaseException().Message, Title);
             }
         };

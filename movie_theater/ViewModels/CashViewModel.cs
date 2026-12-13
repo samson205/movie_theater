@@ -99,8 +99,8 @@ public class CashViewModel : ViewModelBase
 
     private void Apply(SeatAction action)
     {
-        if (MessageBox.Show($"{Current!.Label}\n{Price}", action is SeatAction.Sell or SeatAction.Return
-            ? SaleText + "?" : BlockText + "?", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        var title = action is SeatAction.Sell or SeatAction.Return ? SaleText : BlockText;
+        if (!Views.Notice.Confirm($"{Current!.Label}\n{Price}", title + "?", title)) return;
         try { tickets.Apply(Show, Current.Seat, action); }
         finally { Reload(); }
     }

@@ -23,6 +23,6 @@ public class RelayCommand(Action execute, Func<bool>? allowed = null) : ICommand
     public void Execute(object? parameter)
     {
         try { execute(); }
-        catch (Exception ex) { MessageBox.Show(ex.GetBaseException().Message, "Кинотеатр"); }
+        catch (Exception ex) { Views.Notice.Show(ex.GetBaseException().Message, "Кинотеатр"); }
     }
 }

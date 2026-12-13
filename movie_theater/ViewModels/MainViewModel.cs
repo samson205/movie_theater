@@ -143,7 +143,7 @@ public class MainViewModel : ViewModelBase
     {
         if (From.Date > To.Date)
         {
-            MessageBox.Show("Начало периода должно быть не позже окончания.", "Период");
+            Notice.Show("Начало периода должно быть не позже окончания.", "Период");
             return;
         }
         Summary = reports.Calculate(From, To);
@@ -175,7 +175,7 @@ public class MainViewModel : ViewModelBase
 
     private void Delete(string name, Action action)
     {
-        if (MessageBox.Show($"Удалить «{name}»?", "Подтверждение", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+        if (!Notice.Confirm($"Удалить «{name}»?", "Подтверждение", "Удалить")) return;
         action();
         Refresh();
     }

@@ -23,7 +23,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.GetBaseException().Message, "Ошибка запуска");
+            Views.Notice.Show(ex.GetBaseException().Message, "Ошибка запуска");
             Shutdown(1);
         }
     }
