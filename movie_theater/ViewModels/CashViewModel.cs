@@ -85,6 +85,7 @@ public class CashViewModel : ViewModelBase
         Notify(nameof(Price));
         Notify(nameof(SaleText));
         Notify(nameof(BlockText));
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private void Reload()
@@ -95,6 +96,7 @@ public class CashViewModel : ViewModelBase
         Current = Rows.SelectMany(r => r.Items).FirstOrDefault(i => i.Seat.Id == selectedId);
         if (Current != null) Current.Selected = true;
         Notify("");
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private void Apply(SeatAction action)

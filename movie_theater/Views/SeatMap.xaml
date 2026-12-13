@@ -4,7 +4,7 @@
             <Setter Property="Width" Value="36"/>
             <Setter Property="MinHeight" Value="0"/>
             <Setter Property="Height" Value="36"/>
-            <Setter Property="Margin" Value="3,4"/>
+            <Setter Property="Margin" Value="3,2"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="Background" Value="{StaticResource Free}"/>
             <Setter Property="BorderBrush" Value="Transparent"/>
@@ -31,7 +31,7 @@
                     <Setter Property="IsHitTestVisible" Value="False"/>
                     <Setter Property="Focusable" Value="False"/>
                 </DataTrigger>
-                <DataTrigger Binding="{Binding AfterAisle}" Value="True"><Setter Property="Margin" Value="25,4,3,4"/></DataTrigger>
+                <DataTrigger Binding="{Binding AfterAisle}" Value="True"><Setter Property="Margin" Value="25,2,3,2"/></DataTrigger>
                 <DataTrigger Binding="{Binding Vip}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/></DataTrigger>
                 <DataTrigger Binding="{Binding Sold}" Value="True">
                     <Setter Property="Background" Value="{StaticResource Sold}"/>
@@ -49,11 +49,11 @@
         </Style>
     </UserControl.Resources>
     <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Margin="40,8,40,12">
+        <StackPanel DockPanel.Dock="Top" Margin="40,2,40,4">
             <Path Stroke="{StaticResource Muted}" StrokeThickness="2" Data="M0,15 Q200,-8 400,15" Stretch="Fill" Height="14"/>
             <TextBlock Text="Э К Р А Н" HorizontalAlignment="Center" Style="{StaticResource Label}"/>
         </StackPanel>
-        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,14,0,0" TextElement.FontSize="13">
+        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,8,0,0" TextElement.FontSize="13">
             <StackPanel Orientation="Horizontal" Margin="6,3">
                 <Border Background="{StaticResource Free}" Width="15" Height="14" CornerRadius="4,4,2,2" />
                 <TextBlock Text="Свободно" Margin="6,0,0,0"/>
@@ -73,6 +73,9 @@
             <TextBlock Text="×  Недоступно" Margin="6,3"/>
         </WrapPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer.Resources>
+                <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="{Binding Color, Source={StaticResource Panel}}"/>
+            </ScrollViewer.Resources>
             <ItemsControl ItemsSource="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <ItemsControl.ItemTemplate><DataTemplate>
                     <StackPanel Orientation="Horizontal">
