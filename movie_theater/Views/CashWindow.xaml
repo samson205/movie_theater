@@ -4,15 +4,16 @@
     <DockPanel Margin="28">
         <StackPanel DockPanel.Dock="Top">
             <Button Content="‹   Назад" IsCancel="True" HorizontalAlignment="Left" Margin="0,0,0,12"/>
-            <TextBlock Text="{Binding Show.Movie.Title}" Style="{StaticResource Title}"/>
-            <TextBlock Text="{Binding Info}" Margin="0,0,0,24"/>
+            <TextBlock Text="{Binding Show.Movie.Title}" TextTrimming="CharacterEllipsis" Style="{StaticResource Title}"/>
+            <TextBlock Text="{Binding Info}" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,24"/>
         </StackPanel>
         <Border DockPanel.Dock="Right" Style="{StaticResource Card}" Width="300" Margin="18,0,0,0">
             <StackPanel>
+                <TextBlock Text="Касса" FontSize="21" FontWeight="SemiBold" Margin="0,0,0,16"/>
                 <TextBlock Text="{Binding Help}" Style="{StaticResource Label}"/>
                 <TextBlock Text="{Binding Current.Label}" FontWeight="SemiBold" FontSize="16" Margin="0,12" TextWrapping="Wrap"/>
                 <TextBlock Text="{Binding Current.Status}"/>
-                <TextBlock Text="{Binding Price}" FontWeight="SemiBold" FontSize="28" Margin="0,22"/>
+                <TextBlock Text="{Binding Price}" Foreground="{StaticResource Accent}" FontWeight="SemiBold" FontSize="28" Margin="0,22"/>
                 <Button Content="{Binding SaleText}" Command="{Binding Sale}" Style="{StaticResource Primary}"/>
                 <Button Content="{Binding BlockText}" Command="{Binding Block}"/>
             </StackPanel>

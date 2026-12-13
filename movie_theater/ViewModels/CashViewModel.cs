@@ -10,11 +10,13 @@ public record SeatRow(string Label, List<SeatItem> Items)
     public static List<SeatRow> Build(Hall? hall, Screening? show, Action<SeatItem>? select = null)
         => hall == null ? [] : hall.Seats.GroupBy(s => s.Row).OrderBy(g => g.Key)
             .Select(g => new SeatRow($"{g.Key}" + (g.First() is VipSeat ? " VIP" : ""),
-                g.OrderBy(s => s.Number).Select(s => new SeatItem(s, show, select)).ToList())).ToList();
+                g.OrderBy(s => s.Number).Select(s => new SeatItem(s, show, select, s.Number == g.Count() / 2 + 1 && g.Count() > 1)).ToList())).ToList();
 }
 
 public class SeatItem : ViewModelBase
 {
+    public bool AfterAisle { get; }
+    public bool Interactive { get; }
     public Seat Seat { get; }
     public Ticket? Ticket { get; }
     public bool Sold => Ticket != null;
@@ -32,8 +34,10 @@ public class SeatItem : ViewModelBase
         set { selected = value; Notify(); }
     }
 
-    public SeatItem(Seat seat, Screening? show, Action<SeatItem>? select)
+    public SeatItem(Seat seat, Screening? show, Action<SeatItem>? select, bool afterAisle)
     {
+        AfterAisle = afterAisle;
+        Interactive = select != null;
         Seat = seat;
         Ticket = show?.Tickets.SingleOrDefault(t => t.SeatId == seat.Id && t.ReturnedAt == null);
         Blocked = show?.Blocks.Any(b => b.SeatId == seat.Id) == true;
@@ -54,7 +58,8 @@ public class CashViewModel : ViewModelBase
         $"{Current.Ticket?.Price ?? Current.Seat.CalculatePrice(Show.Price):N2} ₽";
     public string SaleText => Current?.Ticket == null ? "Продать билет" : "Вернуть билет";
     public string BlockText => Current?.Blocked == true ? "Разблокировать" : "Заблокировать";
-    public string Help => Show.Start <= DateTime.Now ? "Сеанс начался · только просмотр" : "Выберите место на схеме";
+    public string Help => Show.Start <= DateTime.Now ? "Сеанс начался · только просмотр"
+        : Current == null ? "Выберите место на схеме" : "Выбранное место";
     public RelayCommand Sale { get; }
     public RelayCommand Block { get; }
 
@@ -76,6 +81,7 @@ public class CashViewModel : ViewModelBase
         Current = item;
         item.Selected = true;
         Notify(nameof(Current));
+        Notify(nameof(Help));
         Notify(nameof(Price));
         Notify(nameof(SaleText));
         Notify(nameof(BlockText));

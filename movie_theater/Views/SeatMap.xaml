@@ -1,13 +1,76 @@
 <UserControl x:Class="movie_theater.Views.SeatMap" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="SeatButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Margin" Value="3,4"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Background" Value="{StaticResource Free}"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Template"><Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <Border Margin="2,0,2,3" Background="{TemplateBinding Background}" CornerRadius="9,9,4,4" BorderThickness="1" BorderBrush="{TemplateBinding BorderBrush}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <Border Height="5" Margin="4,0" VerticalAlignment="Bottom" Background="{TemplateBinding Background}"
+                                BorderBrush="{StaticResource Panel}" BorderThickness="0,1,0,0" CornerRadius="2"/>
+                        <Border x:Name="Outline" CornerRadius="10" BorderThickness="1"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Outline" Property="BorderBrush" Value="{StaticResource Hot}"/>
+                        </Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter Property="Opacity" Value=".75"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value></Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Interactive}" Value="False">
+                    <Setter Property="IsHitTestVisible" Value="False"/>
+                    <Setter Property="Focusable" Value="False"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AfterAisle}" Value="True"><Setter Property="Margin" Value="25,4,3,4"/></DataTrigger>
+                <DataTrigger Binding="{Binding Vip}" Value="True"><Setter Property="BorderBrush" Value="{StaticResource Accent}"/></DataTrigger>
+                <DataTrigger Binding="{Binding Sold}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Sold}"/>
+                    <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Blocked}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource FieldFill}"/>
+                    <Setter Property="FontSize" Value="18"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Selected}" Value="True">
+                    <Setter Property="Background" Value="{StaticResource Accent}"/>
+                    <Setter Property="Foreground" Value="{StaticResource Canvas}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <DockPanel>
-        <Border DockPanel.Dock="Top" BorderThickness="0,3,0,0" BorderBrush="#CDD8F1" Margin="65,10,65,20">
+        <StackPanel DockPanel.Dock="Top" Margin="40,8,40,12">
+            <Path Stroke="{StaticResource Muted}" StrokeThickness="2" Data="M0,15 Q200,-8 400,15" Stretch="Fill" Height="14"/>
             <TextBlock Text="Э К Р А Н" HorizontalAlignment="Center" Style="{StaticResource Label}"/>
-        </Border>
-        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,16,0,0">
-            <TextBlock Text="■" Foreground="#CBD9FF"/><TextBlock Text=" Свободно     "/>
-            <TextBlock Text="■" Foreground="#949FB3"/><TextBlock Text=" Продано     "/>
-            <TextBlock Text="×  Недоступно     "/>
-            <TextBlock Text="□ VIP" Foreground="{StaticResource Accent}"/>
+        </StackPanel>
+        <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Center" Margin="0,14,0,0" TextElement.FontSize="13">
+            <StackPanel Orientation="Horizontal" Margin="6,3">
+                <Border Background="{StaticResource Free}" Width="15" Height="14" CornerRadius="4,4,2,2" />
+                <TextBlock Text="Свободно" Margin="6,0,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="6,3">
+                <Border Background="{StaticResource Sold}" Width="15" Height="14" CornerRadius="4,4,2,2" />
+                <TextBlock Text="Продано" Margin="6,0,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="6,3">
+                <Border Background="{StaticResource Accent}" Width="15" Height="14" CornerRadius="4,4,2,2" />
+                <TextBlock Text="Выбрано" Margin="6,0,0,0"/>
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="6,3">
+                <Border Background="{StaticResource Panel}" Width="15" Height="14" CornerRadius="4,4,2,2" BorderThickness="1" BorderBrush="{StaticResource Accent}"/>
+                <TextBlock Text="VIP" Margin="6,0,0,0"/>
+            </StackPanel>
+            <TextBlock Text="×  Недоступно" Margin="6,3"/>
         </WrapPanel>
         <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
             <ItemsControl ItemsSource="{Binding}" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -17,35 +80,8 @@
                         <ItemsControl ItemsSource="{Binding Items}">
                             <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                             <ItemsControl.ItemTemplate><DataTemplate>
-                                <Button Width="36" Height="36" Content="{Binding Caption}" Command="{Binding Select}" ToolTip="{Binding Hint}">
-                                    <Button.Style>
-                                        <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                            <Setter Property="Padding" Value="0"/>
-                                            <Setter Property="Background" Value="#DFE8FF"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Vip}" Value="True">
-                                                    <Setter Property="BorderThickness" Value="1.5"/>
-                                                    <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Ticket}" Value="{x:Null}">
-                                                    <Setter Property="Foreground" Value="#254897"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Sold}" Value="True">
-                                                    <Setter Property="Background" Value="#949FB3"/>
-                                                    <Setter Property="Foreground" Value="White"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Blocked}" Value="True">
-                                                    <Setter Property="Background" Value="#F1F2F4"/>
-                                                    <Setter Property="Foreground" Value="#697386"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding Selected}" Value="True">
-                                                    <Setter Property="Background" Value="{StaticResource Accent}"/>
-                                                    <Setter Property="Foreground" Value="White"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Button.Style>
-                                </Button>
+                                <Button Content="{Binding Caption}" Command="{Binding Select}" ToolTip="{Binding Hint}"
+                                        Style="{StaticResource SeatButton}"/>
                             </DataTemplate></ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </StackPanel>
