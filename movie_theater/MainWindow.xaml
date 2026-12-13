@@ -1,8 +1,20 @@
 <Window x:Class="movie_theater.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:v="clr-namespace:movie_theater.Views"
         Style="{StaticResource Shell}" WindowStartupLocation="CenterScreen" Title="Кинотеатр" Width="1200" Height="760" MinWidth="1000" MinHeight="650">
+    <Window.Resources>
+        <v:StartedConverter x:Key="Started"/>
+        <Style x:Key="Strong" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style x:Key="Amount" TargetType="TextBlock">
+            <Setter Property="TextAlignment" Value="Right"/>
+        </Style>
+        <Style x:Key="Score" TargetType="TextBlock" BasedOn="{StaticResource Strong}">
+            <Setter Property="Foreground" Value="{StaticResource Accent}"/>
+        </Style>
+    </Window.Resources>
     <Grid Margin="24,10,24,18">
-    <TextBlock Text="◩  Кинотеатр" Foreground="{StaticResource Accent}" HorizontalAlignment="Right" Margin="0,12,14,0" FontWeight="Bold" FontSize="19"/>
+    <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" VerticalAlignment="Top" Height="50"/>
     <TabControl Background="Transparent" BorderThickness="0" Padding="0" Language="ru-RU">
         <TabItem Header="Сеансы">
         <DockPanel Margin="10,26,10,6">
@@ -11,25 +23,36 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="＋  Создать сеанс" Command="{Binding AddShow}" Style="{StaticResource Primary}"/></StackPanel>
                 <TextBlock Text="Расписание" Style="{StaticResource Title}"/>
             </DockPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                <Button Content="‹" Command="{Binding Previous}"/><Button Content="Сегодня" Command="{Binding Today}"/><Button Content="›" Command="{Binding Next}"/>
+            <WrapPanel Margin="0,0,0,16">
+                <StackPanel Orientation="Horizontal">
+                <Button Content="‹" Margin="0,4,0,4" ToolTip="Предыдущий день" Command="{Binding Previous}"/><Button Content="Сегодня" Command="{Binding Today}"/><Button Content="›" Margin="0,4,6,4" ToolTip="Следующий день" Command="{Binding Next}"/>
                 <DatePicker SelectedDate="{Binding Date}" Width="150" Margin="4"/>
+                </StackPanel>
                 <ComboBox Width="185" Margin="8,4,0,4" ItemsSource="{Binding MovieOptions}" SelectedValue="{Binding MovieFilter}" SelectedValuePath="Value" DisplayMemberPath="Name" SelectedIndex="0"/>
                 <ComboBox Width="185" Margin="8,4,0,4" ItemsSource="{Binding HallOptions}" SelectedValue="{Binding HallFilter}" SelectedValuePath="Value" DisplayMemberPath="Name" SelectedIndex="0"/>
                 <Button Content="Сбросить" Command="{Binding ClearFilters}"/>
-            </StackPanel>
+            </WrapPanel>
             </StackPanel>
             <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"><Button Content="Изменить" Command="{Binding EditShow}"/><Button Content="Открыть сеанс" Command="{Binding OpenShow}" Style="{StaticResource Primary}"/></StackPanel>
             <Border Style="{StaticResource Card}">
             <Grid>
             <DataGrid x:Name="Schedule" ItemsSource="{Binding Shows}" SelectedItem="{Binding SelectedShow}">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow" BasedOn="{StaticResource TableRow}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Start, Converter={StaticResource Started}}" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
                 <DataGrid.InputBindings><MouseBinding MouseAction="LeftDoubleClick" Command="{Binding OpenShow}"/></DataGrid.InputBindings>
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Начало" Width="110" Binding="{Binding Start, StringFormat='{}{0:HH:mm}'}"/>
+                    <DataGridTextColumn Header="Начало" ElementStyle="{StaticResource Strong}" Width="110" Binding="{Binding Start, StringFormat='{}{0:HH:mm}'}"/>
                     <DataGridTextColumn Header="Фильм" Width="*" Binding="{Binding Movie.Title}"/>
                     <DataGridTextColumn Header="Зал" Width="0.55*" Binding="{Binding Hall.Name}"/>
                     <DataGridTextColumn Header="Свободно" Width="150" Binding="{Binding Availability}"/>
-                    <DataGridTextColumn Header="Цена" Width="145" Binding="{Binding Price, StringFormat='{}{0:N2} ₽'}"/>
+                    <DataGridTextColumn Header="Цена" ElementStyle="{StaticResource Amount}" Width="145" Binding="{Binding Price, StringFormat='{}{0:N2} ₽'}"/>
                 </DataGrid.Columns>
             </DataGrid>
             <TextBlock Text="Сеансов нет. Выберите другую дату или создайте сеанс." HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -53,24 +76,30 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="＋  Добавить фильм" Command="{Binding AddMovie}" Style="{StaticResource Primary}"/></StackPanel>
                 <TextBlock Text="Фильмы" Style="{StaticResource Title}"/>
             </DockPanel>
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+            <WrapPanel Margin="0,0,0,16">
                 <TextBlock Text="Название" VerticalAlignment="Center"/>
                 <TextBox Width="240" Margin="10,4,18,4" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"/>
                 <TextBlock Text="Жанр" VerticalAlignment="Center"/>
                 <ComboBox Width="180" Margin="10,4" ItemsSource="{Binding Genres}" SelectedItem="{Binding Genre}"/>
                 <Button Content="Сбросить" Command="{Binding ClearFilters}"/>
+            </WrapPanel>
             </StackPanel>
-            </StackPanel>
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"><Button Content="Удалить" Command="{Binding DeleteMovie}"/><Button Content="Изменить" Command="{Binding EditMovie}"/></StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"><Button Content="Удалить" Style="{StaticResource Delete}" Command="{Binding DeleteMovie}"/><Button Content="Изменить" Command="{Binding EditMovie}"/></StackPanel>
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="2*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}" Padding="8">
             <DataGrid ItemsSource="{Binding FilteredMovies}" SelectedItem="{Binding SelectedMovie}">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Фильм" Width="1.5*" Binding="{Binding Title}"/>
+                    <DataGridTextColumn Header="Фильм" ElementStyle="{StaticResource Strong}" Width="1.5*" Binding="{Binding Title}"/>
                     <DataGridTextColumn Header="Жанр" Width="*" Binding="{Binding Genre.Name}"/>
                     <DataGridTextColumn Header="Мин" Width="68" Binding="{Binding Minutes}"/>
-                    <DataGridTextColumn Header="Возраст" Width="88" Binding="{Binding Age, StringFormat='{}{0}+'}"/>
-                    <DataGridTextColumn Header="Рейтинг" Width="86" Binding="{Binding Rating}"/>
+                    <DataGridTemplateColumn Header="Возраст" Width="88" SortMemberPath="Age">
+                        <DataGridTemplateColumn.CellTemplate><DataTemplate>
+                            <Border Background="{StaticResource Hover}" CornerRadius="5" HorizontalAlignment="Left" Padding="7,3">
+                                <TextBlock Text="{Binding Age, StringFormat='{}{0}+'}" FontSize="13"/>
+                            </Border>
+                        </DataTemplate></DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="Рейтинг" ElementStyle="{StaticResource Score}" Width="86" Binding="{Binding Rating}"/>
                 </DataGrid.Columns>
             </DataGrid>
             </Border>
@@ -79,6 +108,7 @@
                 <StackPanel DockPanel.Dock="Top">
                     <TextBlock Text="{Binding SelectedMovie.Title, TargetNullValue=Выберите фильм, FallbackValue=Выберите фильм}" TextWrapping="Wrap" FontWeight="SemiBold" FontSize="19"/>
                     <ScrollViewer MaxHeight="110" VerticalScrollBarVisibility="Auto"><TextBlock Text="{Binding SelectedMovie.Description}" TextWrapping="Wrap" Margin="0,8"/></ScrollViewer>
+                    <Border Background="{StaticResource Line}" Height="1" Margin="0,6"/>
                     <TextBlock Text="Ближайшие сеансы" Style="{StaticResource Label}"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"><Button Content="Открыть сеанс" Command="{Binding OpenNext}" Style="{StaticResource Primary}"/></StackPanel>
@@ -98,7 +128,7 @@
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Content="＋  Добавить зал" Command="{Binding AddHall}" Style="{StaticResource Primary}"/></StackPanel>
                 <TextBlock Text="Кинозалы" Style="{StaticResource Title}"/>
             </DockPanel></StackPanel>
-            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"><Button Content="Удалить" Command="{Binding DeleteHall}"/><Button Content="Изменить" Command="{Binding EditHall}"/></StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0"><Button Content="Удалить" Style="{StaticResource Delete}" Command="{Binding DeleteHall}"/><Button Content="Изменить" Command="{Binding EditHall}"/></StackPanel>
             <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="330"/><ColumnDefinition/></Grid.ColumnDefinitions>
             <Border Style="{StaticResource Card}">
             <DataGrid ItemsSource="{Binding Halls}" SelectedItem="{Binding SelectedHall}">
@@ -110,7 +140,23 @@
             </DataGrid>
             </Border>
             <Border Grid.Column="1" Style="{StaticResource Card}" Margin="14,0,0,0">
-                <v:SeatMap DataContext="{Binding Preview}"/>
+                <Grid>
+                    <v:SeatMap DataContext="{Binding Preview}">
+                        <v:SeatMap.Style><Style TargetType="v:SeatMap">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding Count}" Value="0"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style></v:SeatMap.Style>
+                    </v:SeatMap>
+                    <TextBlock Text="Выберите зал для просмотра мест" VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource Label}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding SelectedHall}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                            </Style.Triggers>
+                        </Style></TextBlock.Style>
+                    </TextBlock>
+                </Grid>
             </Border></Grid>
         </DockPanel>
         </TabItem>
@@ -123,22 +169,22 @@
             <UniformGrid Columns="2">
                 <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
                     <TextBlock Text="Самый посещаемый фильм" Style="{StaticResource Label}"/>
-                    <TextBlock Text="{Binding Summary.Popular}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Summary.Popular}" FontSize="20" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 </StackPanel></Border>
                 <Border Style="{StaticResource Card}" Margin="0,0,12,0"><StackPanel>
                     <TextBlock Text="Максимальная выручка за сеанс" Style="{StaticResource Label}"/>
-                    <TextBlock Text="{Binding Summary.Best}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                    <TextBlock Text="{Binding Summary.Best}" FontSize="20" Foreground="{StaticResource Accent}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 </StackPanel></Border>
             </UniformGrid>
             <TextBlock Text="Операции за период" Margin="0,20,0,8" FontWeight="SemiBold" FontSize="18"/>
-            <StackPanel Orientation="Horizontal">
+            <WrapPanel>
                 <DatePicker SelectedDate="{Binding From}" Width="150" Margin="0,4"/>
                 <TextBlock Text="—" VerticalAlignment="Center" Margin="10,0"/>
                 <DatePicker SelectedDate="{Binding To}" Width="150" Margin="0,4,10,4"/>
                 <Button Content="Рассчитать" Command="{Binding Calculate}" Style="{StaticResource Primary}"/>
                 <TextBlock Margin="20,0" VerticalAlignment="Center" Text="{Binding Summary.Sold, StringFormat='Продано   {0}'}"/>
                 <TextBlock VerticalAlignment="Center" Text="{Binding Summary.Returned, StringFormat='Возвращено   {0}'}"/>
-            </StackPanel>
+            </WrapPanel>
             <TextBlock Text="Фильмы в нескольких залах · предстоящие показы" FontWeight="SemiBold" FontSize="18" Margin="0,20,0,10"/>
             </StackPanel>
             <Border Style="{StaticResource Card}" Padding="12">
