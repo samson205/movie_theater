@@ -1,14 +1,30 @@
-﻿using System.Configuration;
-using System.Data;
+using Microsoft.EntityFrameworkCore;
+using movie_theater.Data;
+using movie_theater.Services;
+using movie_theater.ViewModels;
+using System.IO;
 using System.Windows;
 
-namespace movie_theater
-{
-    /// <summary>
-    /// Interaction logic for App.xaml
-    /// </summary>
-    public partial class App : Application
-    {
-    }
+namespace movie_theater;
 
+public partial class App : Application
+{
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(CinemaDbContext.DatabasePath)!);
+            using (var db = new CinemaDbContext()) db.Database.Migrate();
+            static CinemaDbContext Open() => new();
+            var vm = new MainViewModel(new MovieService(Open), new HallService(Open),
+                new ScreeningService(Open), new TicketService(Open), new ReportService(Open));
+            new MainWindow { DataContext = vm }.Show();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.GetBaseException().Message, "Ошибка запуска");
+            Shutdown(1);
+        }
+    }
 }

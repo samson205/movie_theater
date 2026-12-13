@@ -91,7 +91,8 @@ public class ScreeningService(Func<CinemaDbContext> open)
     public List<Screening> Day(DateTime date)
     {
         using var db = open();
-        return Details(db).Where(s => s.Start >= date.Date && s.Start < date.Date.AddDays(1))
+        var end = date.Date == DateTime.MaxValue.Date ? DateTime.MaxValue : date.Date.AddDays(1);
+        return Details(db).Where(s => s.Start >= date.Date && s.Start < end)
             .OrderBy(s => s.Start).ToList();
     }
 

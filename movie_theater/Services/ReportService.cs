@@ -15,7 +15,7 @@ public class ReportService(Func<CinemaDbContext> open) : IReportService
     public Report Calculate(DateTime from, DateTime to)
     {
         if (to.Date < from.Date) throw new ArgumentException("Проверьте границы периода.");
-        var until = to.Date.AddDays(1);
+        var until = to.Date == DateTime.MaxValue.Date ? DateTime.MaxValue : to.Date.AddDays(1);
         var now = DateTime.Now;
         using var db = open();
         var shows = db.Screenings.Select(s => new
