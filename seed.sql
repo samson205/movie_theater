@@ -33,12 +33,23 @@ SELECT h.Id,r.n,c.n,CASE WHEN r.n=4 THEN 'VIP' ELSE 'Standard' END
 FROM Halls h CROSS JOIN seq r CROSS JOIN seq c CROSS JOIN demo_guard
 WHERE r.n<=7-h.Id AND c.n<=12-h.Id*2;
 
--- All times are local. Shows in the same hall are four hours apart.
-WITH days(d) AS (VALUES(-2),(-1),(0),(1),(2)),
+-- Clamp the same day of each adjacent month to its last valid day.
+WITH RECURSIVE
+today(day) AS (SELECT date('now','localtime')),
+bounds(first_day,last_day) AS (
+    SELECT min(date(day,'-1 month'), date(day,'start of month','-1 day')),
+           min(date(day,'+1 month'), date(day,'start of month','+2 months','-1 day'))
+    FROM today
+),
+days(show_date,day_index) AS (
+    SELECT first_day,0 FROM bounds
+    UNION ALL
+    SELECT date(show_date,'+1 day'),day_index+1 FROM days,bounds WHERE show_date<last_day
+),
 slots(hour) AS (VALUES(10),(14),(18),(22))
 INSERT INTO Screenings(MovieId,HallId,Start,Price)
-SELECT 1+((hour-10)/4 + (h.Id-1)*3 + (d+2)*2)%10, h.Id,
-    datetime('now','localtime','start of day',d||' days',hour||' hours'),
+SELECT 1+((hour-10)/4 + (h.Id-1)*3 + day_index*2)%10, h.Id,
+    datetime(show_date,hour||' hours'),
     25000+5000*h.Id+2500*((hour-10)/4)
 FROM days CROSS JOIN slots CROSS JOIN Halls h CROSS JOIN demo_guard;
 
